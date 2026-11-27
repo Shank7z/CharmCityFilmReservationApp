@@ -2,28 +2,27 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using TMPro;
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.UI;
 
 public class SingleReservation : MonoBehaviour
 {
     private int groupID;
-    private ReservationPopup popup;
-    public Button editButton;
-    public Button deleteButton;
+    [SerializeField] private Transform popup;
 
     public Transform[] roomIcons;
 
     public TextMeshProUGUI dateText;
     public TextMeshProUGUI titleText;
+
+    private DateTime end;
+    private DateTime start;
     public void Setup(List<Reservations> reservations)
     {
-        popup = GetComponentInParent<UpcomingReservationsPage>(true).reservationPopup;
         groupID = (int)reservations[0].groupID;
-        DateTime start = reservations[0].startTime;
-        DateTime end = reservations[0].endTime;
-        deleteButton.onClick.AddListener(DeleteReservation);
-        editButton.onClick.AddListener(OpenEditPopup);
+        start = reservations[0].startTime;
+        end = reservations[0].endTime;
         titleText.text = reservations[0].title;
         dateText.text = "Start: " + start.ToString("d") +" " + start.ToString("t") + 
             "\n" +
@@ -46,9 +45,18 @@ public class SingleReservation : MonoBehaviour
         await CalendarManager.Instance.RefreshCalendar();
     }
 
-    public void OpenEditPopup()
+    public void ShowPopup()
     {
-        //CalendarManager.Instance.ShowReservationPopup(new DayArgs { date, });
-        popup.editing = true;
+        string newPopupText = "Delete Reservation?" + "\n\n" + 
+            titleText.text + "\n" + 
+            "Start: " + start.ToString("d") + " " + start.ToString("t") +
+            "\n" +
+            "End:  " + end.ToString("d") + " " + end.ToString("t"); ;
+        ErrorPopup p = ErrorPopupManager.Instance.DisplayPremadePopup(popup);
+        p.Setup(p.GetComponent<RectTransform>().anchoredPosition, newPopupText, p.button1Text.text);
+        if (p.button2!= null)
+        {
+            p.button2.GetComponent<Button>().onClick.AddListener(DeleteReservation);
+        }
     }
 }

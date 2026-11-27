@@ -11,6 +11,9 @@ public class RoomSelector : MonoBehaviour
     public Toggle[] roomButtons;
     public TextMeshProUGUI roomCountText;
 
+    public Color baseColor;
+    public Color selectedColor;
+
     public float fadeSpeed;
     private Coroutine fadeCoroutine;
     [SerializeField] private int roomCount;

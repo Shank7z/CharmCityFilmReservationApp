@@ -208,13 +208,13 @@ public class ReservationPopup : MonoBehaviour
         if (selectedRoomIDs.Count == 0)
         {
             Debug.Log("Select at least one room.");
-            ErrorPopupManager.Instance.CreatePopup("Select at least 1 room to reserve", "ok", "Cancel", false);
+            ErrorPopupManager.Instance.CreatePopup("Select at least 1 room to reserve", "OK");
             return;
         }
 
-        if(titleBox.text == string.Empty)
+        if (titleBox.text == string.Empty)
         {
-            ErrorPopupManager.Instance.CreatePopup("Title required", "ok", "Cancel", false);
+            ErrorPopupManager.Instance.CreatePopup("Title required", "OK");
             return;
         }
 
@@ -243,10 +243,16 @@ public class ReservationPopup : MonoBehaviour
 
         if (end < start)
         {
+            ErrorPopupManager.Instance.CreatePopup("End date/time is before start.", "OK");
             Debug.Log("Invalid end date/time");
             return;
         }
 
+        if (end < DateTime.Now || start < DateTime.Now)
+        {
+            ErrorPopupManager.Instance.CreatePopup("Cannot create reservation in the past.", "OK");
+            return;
+        }
         Debug.Log("Start: " + start.ToString("yyyy-MM-dd HH:mm:ss"));
         Debug.Log("End:   " + end.ToString("yyyy-MM-dd HH:mm:ss"));
         Debug.Log("Duration: " + (end - start).TotalHours + " hours");

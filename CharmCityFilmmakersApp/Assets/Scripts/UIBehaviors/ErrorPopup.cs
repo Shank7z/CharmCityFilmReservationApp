@@ -9,23 +9,18 @@ public class ErrorPopup : MonoBehaviour
     public CanvasGroup cg;
     public TextMeshProUGUI messageText;
     public TextMeshProUGUI button1Text;
-    public TextMeshProUGUI button2Text;
 
     public RectTransform button1;
+    public RectTransform button2;
 
     public float fadeSpeed = 3;
 
-    public void Setup(Vector2 location, string message, string b1text, string b2text, bool extraButton)
+    public void Setup(Vector2 location, string message, string b1text)
     {
         cg.alpha = 0;
         rTransform.anchoredPosition = location;
+        button1Text.text = b1text;
         messageText.text = message;
-        button2Text.text = b1text;
-        if(extraButton)
-        {
-            button1Text.text = b2text;
-        }
-        button1.gameObject.SetActive(extraButton);
             StartCoroutine(Fade(true));
     }
     public void ClosePopup()
