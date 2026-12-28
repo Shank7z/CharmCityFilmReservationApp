@@ -216,18 +216,7 @@ public class ReservationPopup : MonoBehaviour
             return;
         }
 
-        int recurrenceAmount = 1;
-        int interval = 0;
-        if (repetition.GetString() == "Repeats weekly")
-        {
-            recurrenceAmount = 104;
-            interval = 1;
-        }
-        else if (repetition.GetString() == "Repeats monthly")
-        {
-            recurrenceAmount = 24;
-            interval = 2;
-        }
+        ReservationRepeat repeat = GetRepeat(repetition.GetString());
 
         Debug.Log("Acquiring dateTimes");
         try
@@ -265,63 +254,30 @@ public class ReservationPopup : MonoBehaviour
         int groupID = editing
             ? editingGroupID
             : SupabaseFunctionality.Instance.currentUserID * 10000000 + UnityEngine.Random.Range(0, 9999999);
-        int completed = 0;
-        bool success = false;
-        bool requestFailed = false;
         submissionInProgress = true;
+        ReservationSubmissionResult result;
         try
         {
-            if (!editing)
-            {
-                DateTime occurrenceStart = start;
-                DateTime occurrenceEnd = end;
-                string title = titleBox.text ?? string.Empty;
-                string notes = notesBox.text ?? string.Empty;
-                for (int x = 0; x < recurrenceAmount; x++)
-                {
-                    success = await SupabaseFunctionality.Instance.CreateReservations(
-                        selectedRoomIDs, occurrenceStart, occurrenceEnd, groupID, title, notes);
-                    if (!success) break;
-                    completed++;
-                    if (x + 1 == recurrenceAmount) break;
-                    if (interval == 1)
-                    {
-                        occurrenceStart = occurrenceStart.AddDays(7);
-                        occurrenceEnd = occurrenceEnd.AddDays(7);
-                    }
-                    else if (interval == 2)
-                    {
-                        occurrenceStart = occurrenceStart.AddMonths(1);
-                        occurrenceEnd = occurrenceEnd.AddMonths(1);
-                    }
-                }
-            }
-            else
-            {
-                success = await SupabaseFunctionality.Instance.EditReservationGroup(
-                    groupID, selectedRoomIDs, start, end);
-            }
-        }
-        catch (Exception exception)
-        {
-            Debug.LogException(exception);
-            requestFailed = true;
-            success = false;
+            result = await ReservationSubmission.Submit(
+                SupabaseFunctionality.Instance, selectedRoomIDs, start, end, groupID,
+                titleBox.text ?? string.Empty, notesBox.text ?? string.Empty, repeat, editing);
         }
         finally
         {
             submissionInProgress = false;
         }
 
-        if (success)
+        if (this == null) return;
+        if (result.Error != null) Debug.LogException(result.Error);
+        if (result.Succeeded)
         {
             Close();
         }
-        else if (completed > 0 || requestFailed)
+        else if (result.CompletedOccurrences > 0 || result.Error != null)
         {
             Close();
-            string message = completed > 0
-                ? $"Saved {completed} occurrence(s). Check your reservations before trying again."
+            string message = result.CompletedOccurrences > 0
+                ? $"Saved {result.CompletedOccurrences} occurrence(s). Check your reservations before trying again."
                 : "Could not confirm the reservation. Check your reservations before trying again.";
             ErrorPopupManager.Instance.CreatePopup(message, "OK");
         }
@@ -331,6 +287,15 @@ public class ReservationPopup : MonoBehaviour
         }
     }
 
+    private static ReservationRepeat GetRepeat(string value)
+    {
+        switch (value)
+        {
+            case "Repeats weekly": return ReservationRepeat.Weekly;
+            case "Repeats monthly": return ReservationRepeat.Monthly;
+            default: return ReservationRepeat.None;
+        }
+    }
     private static DateTime CombineDateAndTime(DropdownMenu date, DropdownMenu time)
     {
         DateTime selectedDate = date.GetDate();
