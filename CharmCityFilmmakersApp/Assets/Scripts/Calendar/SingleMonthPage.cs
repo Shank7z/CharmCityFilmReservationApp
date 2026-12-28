@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using System.Linq;
 using System.Threading.Tasks;
 
 [Serializable]
@@ -41,14 +40,14 @@ public class SingleMonthPage : MonoBehaviour
     {
         int requestVersion = ++gridRequestVersion;
         DateTime requestedMonth = monthStart;
-        dayOfWeek = (int)requestedMonth.DayOfWeek;
-        DateTime workingDay = requestedMonth.AddDays(-dayOfWeek);
+        DateTime firstOfMonth = new DateTime(requestedMonth.Year, requestedMonth.Month, 1);
+        dayOfWeek = (int)firstOfMonth.DayOfWeek;
+        CalendarGridRange range = CalendarGridRange.FromMonth(requestedMonth, dayCount);
         List<Reservations> monthReservations;
         try
         {
-            // The query uses an exclusive end, including the entire final visible day.
             monthReservations = await SupabaseFunctionality.Instance.RetrieveReservations(
-                workingDay, workingDay.AddDays(dayCount));
+                range.Start, range.End);
         }
         catch (Exception exception)
         {
@@ -60,19 +59,14 @@ public class SingleMonthPage : MonoBehaviour
         if (this == null || requestVersion != gridRequestVersion || requestedMonth != monthStart)
             return;
 
-        for (int x = 0; x < dayCount; x++)
+        DayArgs[] gridData = CalendarGridData.Build(range, monthReservations);
+        for (int x = 0; x < gridData.Length; x++)
         {
-            DayArgs args = new DayArgs();
-            DateTime nextDay = workingDay.AddDays(1);
-            List<Reservations> dayReservations = monthReservations
-                .Where(reservation => reservation.startTime < nextDay && reservation.endTime > workingDay)
-                .ToList();
-            args.reservationList = dayReservations;
-            args.date = workingDay;
+            DayArgs args = gridData[x];
             days[x].Setup(args);
-            if (args.date.Month != requestedMonth.Month) days[x].GetComponent<CanvasGroup>().alpha = offDayOpacity;
-            else days[x].GetComponent<CanvasGroup>().alpha = 1;
-            workingDay = workingDay.AddDays(1);
+            days[x].GetComponent<CanvasGroup>().alpha =
+                args.date.Month == requestedMonth.Month && args.date.Year == requestedMonth.Year
+                    ? 1 : offDayOpacity;
         }
     }
 }
