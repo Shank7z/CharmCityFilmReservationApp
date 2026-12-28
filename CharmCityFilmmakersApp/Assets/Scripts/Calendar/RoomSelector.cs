@@ -50,7 +50,7 @@ public class RoomSelector : MonoBehaviour
 
         while (roomButtonBucket.alpha != target)
         {
-            roomButtonBucket.alpha += fadeSpeed * change * Time.deltaTime;
+            roomButtonBucket.alpha = Mathf.MoveTowards(roomButtonBucket.alpha, target, fadeSpeed * Time.deltaTime);
             yield return null;
         }
         if (!alphaIncrease) roomButtonBucket.gameObject.SetActive(false);

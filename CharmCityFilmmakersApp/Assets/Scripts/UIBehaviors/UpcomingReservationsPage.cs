@@ -1,4 +1,4 @@
-using NUnit.Framework;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -10,7 +10,7 @@ using UnityEngine.UI;
 public class UpcomingReservationsPage : MonoBehaviour
 {
     public ReservationPopup reservationPopup;
-    List<Reservations> reservations;
+    private int loadVersion;
     public Transform singleReservationPrefab;
     public Transform contentTransform;
     private void OnEnable()
@@ -18,6 +18,12 @@ public class UpcomingReservationsPage : MonoBehaviour
         Setup();
     }
     private void OnDisable()
+    {
+        loadVersion++;
+        ClearItems();
+    }
+
+    private void ClearItems()
     {
         foreach (Transform child in contentTransform)
         {
@@ -27,7 +33,22 @@ public class UpcomingReservationsPage : MonoBehaviour
 
     public async Task GetReservations()
     {
-        List<Reservations> reservations = await SupabaseFunctionality.Instance.GetReservationsForUser(SupabaseFunctionality.Instance.currentUserID);
+        int version = ++loadVersion;
+        List<Reservations> reservations;
+        try
+        {
+            reservations = await SupabaseFunctionality.Instance.GetReservationsForUser(
+                SupabaseFunctionality.Instance.currentUserID);
+        }
+        catch (Exception exception)
+        {
+            Debug.LogException(exception);
+            if (this != null && isActiveAndEnabled && version == loadVersion && ErrorPopupManager.Instance != null)
+                ErrorPopupManager.Instance.CreatePopup("Could not load your reservations. Please try again.", "OK");
+            return;
+        }
+        if (this == null || !isActiveAndEnabled || version != loadVersion) return;
+        ClearItems();
 
         var reservationGroups = reservations.GroupBy(r => r.groupID);
 

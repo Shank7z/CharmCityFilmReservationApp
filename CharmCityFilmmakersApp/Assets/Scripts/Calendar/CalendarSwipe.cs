@@ -125,7 +125,6 @@ public class CalendarSwipe : MonoBehaviour, IEndDragHandler, IBeginDragHandler, 
             yield return null;
         }
 
-        CalendarManager.Instance.RefreshCalendar();
         pages.anchoredPosition = new Vector2(-pageWidth, pages.anchoredPosition.y);
 
         if (!hasReordered)

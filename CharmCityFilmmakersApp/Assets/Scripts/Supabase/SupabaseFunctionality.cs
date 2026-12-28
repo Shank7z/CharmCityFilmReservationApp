@@ -36,18 +36,29 @@ public class SupabaseFunctionality : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     private async void Start()
     {
-        if (Instance == null) Instance = this;
-        else Destroy(Instance);
-
-        await Initialize();
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+        try
+        {
+            await Initialize();
+        }
+        catch (Exception exception)
+        {
+            Debug.LogException(exception);
+        }
     }
 
     private static async Task Initialize()
     {
         Debug.Log("Initializing");
         if (_supabase != null) return;
-        _supabase = new Client(SUPABASE_URL, SUPABASE_KEY);
-        await _supabase.InitializeAsync();
+        Client client = new Client(SUPABASE_URL, SUPABASE_KEY);
+        await client.InitializeAsync();
+        _supabase = client;
         OnSupabaseConnected?.Invoke();
     }
 

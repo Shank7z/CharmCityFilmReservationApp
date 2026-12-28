@@ -86,12 +86,13 @@ public class DropdownMenu : MonoBehaviour
 
     public DateTime GetTime()
     {
-        int ampm = dropdowns[2].Value == "am" ? 0:12;
-        bool twelveException = int.Parse(dropdowns[0].Value) == 12 && ampm == 0;
-        int hourValue;
-        if (twelveException) hourValue = 0;
-        else hourValue = int.Parse(dropdowns[0].Value);
-        return new DateTime(1, 1, 1, hourValue + ampm, int.Parse(dropdowns[1].Value), 0);
+        int hour = int.Parse(dropdowns[0].Value);
+        int minute = int.Parse(dropdowns[1].Value);
+        if (hour < 1 || hour > 12)
+            throw new ArgumentOutOfRangeException(nameof(hour));
+        hour %= 12;
+        if (dropdowns[2].Value == "pm") hour += 12;
+        return new DateTime(1, 1, 1, hour, minute, 0);
     }
 
 
@@ -103,6 +104,7 @@ public class DropdownMenu : MonoBehaviour
         {
             if (x > dropdowns.Count) continue;
             int index = finalDisplayText.IndexOf($"{x}*");
+            if (index < 0) continue;
             finalDisplayText = finalDisplayText.Remove(index, 2).Insert(index, dropdowns[x].Value);
             Debug.Log("Updated button text with value: " + dropdowns[x].Value + " in position: " + x
                 + "\n" + "String index was " + index);
@@ -152,7 +154,8 @@ public class DropdownMenu : MonoBehaviour
 
         while (dropdownCanvasGroup.alpha != target)
         {
-            dropdownCanvasGroup.alpha += dropdownFadeSpeed * change * Time.deltaTime;
+            dropdownCanvasGroup.alpha = Mathf.MoveTowards(
+                dropdownCanvasGroup.alpha, target, dropdownFadeSpeed * Time.deltaTime);
             yield return null;
         }
         if (!alphaIncrease) dropdownFolder.gameObject.SetActive(false);

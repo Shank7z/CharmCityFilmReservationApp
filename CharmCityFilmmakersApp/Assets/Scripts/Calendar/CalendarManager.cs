@@ -14,8 +14,12 @@ public class CalendarManager : MonoBehaviour
     public DateTime currentMonth;
     void Start()
     {
-        if (Instance == null) Instance = this;
-        else Destroy(gameObject);
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
         LayoutSetup();
         PageSetup();
     }

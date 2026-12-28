@@ -29,6 +29,7 @@ public class ReservationPopup : MonoBehaviour
     public List<Color> roomColors;
 
     private Coroutine fadeCoroutine;
+    private bool submissionInProgress;
     public float fadeSpeed;
 
     public DateTime start;
@@ -99,26 +100,19 @@ public class ReservationPopup : MonoBehaviour
             );
         }
     }
-    private void SetStartingValues(DropdownMenu dropdown, bool isDate, bool start)
+    private static void SetDateValues(DropdownMenu dropdown, DateTime value)
     {
-        if (isDate)
-        {
-            dropdown.dropdowns[0].SetDropDownValue(info.date.Month.ToString());
-            dropdown.dropdowns[1].SetDropDownValue(info.date.Day.ToString());
-            dropdown.dropdowns[2].SetDropDownValue(info.date.Year.ToString());
-        }
+        dropdown.dropdowns[0].SetDropDownValue(value.Month.ToString());
+        dropdown.dropdowns[1].SetDropDownValue(value.Day.ToString());
+        dropdown.dropdowns[2].SetDropDownValue(value.Year.ToString());
+    }
 
-        else
-        {
-            int hourIncrease = 1;
-            if (start) hourIncrease = 0;
-            int ampm = DateTime.Now.Hour + hourIncrease > 12 ? 12 : 0;
-            string ampmText = ampm == 0 ? "am" : "pm";
-
-            dropdown.dropdowns[0].SetDropDownValue((DateTime.Now.AddHours(hourIncrease).Hour - ampm).ToString());
-            dropdown.dropdowns[1].SetDropDownValue("00");
-            dropdown.dropdowns[2].SetDropDownValue(ampmText);
-        }
+    private static void SetTimeValues(DropdownMenu dropdown, DateTime value)
+    {
+        int hour = value.Hour % 12;
+        dropdown.dropdowns[0].SetDropDownValue((hour == 0 ? 12 : hour).ToString());
+        dropdown.dropdowns[1].SetDropDownValue(value.Minute.ToString("00"));
+        dropdown.dropdowns[2].SetDropDownValue(value.Hour < 12 ? "am" : "pm");
     }
     private void Start()
     {
@@ -128,10 +122,12 @@ public class ReservationPopup : MonoBehaviour
 
     public void UpdateTimes()
     {
-        SetStartingValues(startDate, true, true);
-        SetStartingValues(startTime, false, true);
-        SetStartingValues(endDate, true, false);
-        SetStartingValues(endTime, false, false);
+        DateTime defaultStart = info.date.Date.AddHours(DateTime.Now.Hour + 1);
+        DateTime defaultEnd = defaultStart.AddHours(1);
+        SetDateValues(startDate, defaultStart);
+        SetTimeValues(startTime, defaultStart);
+        SetDateValues(endDate, defaultEnd);
+        SetTimeValues(endTime, defaultEnd);
         repetition.dropdowns[0].SetDropDownValue("Does not repeat");
     }
 
@@ -156,7 +152,7 @@ public class ReservationPopup : MonoBehaviour
             StopCoroutine(fadeCoroutine);
             fadeCoroutine = null;
         }
-        fadeCoroutine = StartCoroutine(Fade(GetComponent<CanvasGroup>().alpha <= 0));
+        fadeCoroutine = StartCoroutine(Fade(alphaIncrease));
     }
 
 
@@ -166,9 +162,10 @@ public class ReservationPopup : MonoBehaviour
         float change = alphaIncrease ? 1f : -1f;
         float target = alphaIncrease ? 1f : 0f;
 
-        while (GetComponent<CanvasGroup>().alpha != target)
+        CanvasGroup canvasGroup = GetComponent<CanvasGroup>();
+        while (canvasGroup.alpha != target)
         {
-            GetComponent<CanvasGroup>().alpha += fadeSpeed * change * Time.deltaTime;
+            canvasGroup.alpha = Mathf.MoveTowards(canvasGroup.alpha, target, fadeSpeed * Time.deltaTime);
             yield return null;
         }
         if (!alphaIncrease)
@@ -194,6 +191,7 @@ public class ReservationPopup : MonoBehaviour
     }
     public async Task AttemptCreateReservations()
     {
+        if (submissionInProgress) return;
         List<int> selectedRoomIDs = new();
         for (int x = 0; x < selector.roomButtons.Length; x++)
         {
@@ -212,7 +210,7 @@ public class ReservationPopup : MonoBehaviour
             return;
         }
 
-        if (titleBox.text == string.Empty)
+        if (string.IsNullOrWhiteSpace(titleBox.text))
         {
             ErrorPopupManager.Instance.CreatePopup("Title required", "OK");
             return;
@@ -232,18 +230,25 @@ public class ReservationPopup : MonoBehaviour
         }
 
         Debug.Log("Acquiring dateTimes");
-        DateTime tempTime = startTime.GetTime();
-        DateTime tempDate = startDate.GetDate();
-
-        Debug.Log("Starting reservation attempt");
-        start = new DateTime(tempDate.Year, tempDate.Month, tempDate.Day, tempTime.Hour, tempTime.Minute, 0);
-        tempTime = endTime.GetTime();
-        tempDate = endDate.GetDate();
-        end = new DateTime(tempDate.Year, tempDate.Month, tempDate.Day, tempTime.Hour, tempTime.Minute, 0);
-
-        if (end < start)
+        try
         {
-            ErrorPopupManager.Instance.CreatePopup("End date/time is before start.", "OK");
+            start = CombineDateAndTime(startDate, startTime);
+            end = CombineDateAndTime(endDate, endTime);
+        }
+        catch (ArgumentException)
+        {
+            ErrorPopupManager.Instance.CreatePopup("Choose a valid date and time.", "OK");
+            return;
+        }
+        catch (FormatException)
+        {
+            ErrorPopupManager.Instance.CreatePopup("Choose a valid date and time.", "OK");
+            return;
+        }
+
+        if (end <= start)
+        {
+            ErrorPopupManager.Instance.CreatePopup("End date/time must be after start.", "OK");
             Debug.Log("Invalid end date/time");
             return;
         }
@@ -257,62 +262,81 @@ public class ReservationPopup : MonoBehaviour
         Debug.Log("End:   " + end.ToString("yyyy-MM-dd HH:mm:ss"));
         Debug.Log("Duration: " + (end - start).TotalHours + " hours");
         Debug.Log("Start: " + start.ToString("f") + " - " + end.ToString("f"));
+        int groupID = editing
+            ? editingGroupID
+            : SupabaseFunctionality.Instance.currentUserID * 10000000 + UnityEngine.Random.Range(0, 9999999);
+        int completed = 0;
         bool success = false;
-        int groupID = editing ? editingGroupID : SupabaseFunctionality.Instance.currentUserID * 10000000 + UnityEngine.Random.Range(0, 9999999);
-        
-        //Debug.Log("Sending reservation request: " + x);
-        if (!editing)
+        bool requestFailed = false;
+        submissionInProgress = true;
+        try
         {
-            for (int x = 0; x < recurrenceAmount; x++)
+            if (!editing)
             {
-                success = await SupabaseFunctionality.Instance.CreateReservations(
-                selectedRoomIDs,
-                start,
-                end,
-                groupID,
-                titleBox.text == null ? string.Empty: titleBox.text,
-                notesBox.text == null ? string.Empty: notesBox.text);
-                if (interval == 1)
+                DateTime occurrenceStart = start;
+                DateTime occurrenceEnd = end;
+                string title = titleBox.text ?? string.Empty;
+                string notes = notesBox.text ?? string.Empty;
+                for (int x = 0; x < recurrenceAmount; x++)
                 {
-                    start = start.AddDays(7);
-                    end = end.AddDays(7);
-                }
-                else if (interval == 2)
-                {
-                    start = start.AddMonths(1);
-                    end = end.AddMonths(1);
+                    success = await SupabaseFunctionality.Instance.CreateReservations(
+                        selectedRoomIDs, occurrenceStart, occurrenceEnd, groupID, title, notes);
+                    if (!success) break;
+                    completed++;
+                    if (x + 1 == recurrenceAmount) break;
+                    if (interval == 1)
+                    {
+                        occurrenceStart = occurrenceStart.AddDays(7);
+                        occurrenceEnd = occurrenceEnd.AddDays(7);
+                    }
+                    else if (interval == 2)
+                    {
+                        occurrenceStart = occurrenceStart.AddMonths(1);
+                        occurrenceEnd = occurrenceEnd.AddMonths(1);
+                    }
                 }
             }
+            else
+            {
+                success = await SupabaseFunctionality.Instance.EditReservationGroup(
+                    groupID, selectedRoomIDs, start, end);
+            }
         }
-        else
+        catch (Exception exception)
         {
-            success = await SupabaseFunctionality.Instance.EditReservationGroup(
-                groupID,
-                selectedRoomIDs,
-                start,
-                end);
-        
+            Debug.LogException(exception);
+            requestFailed = true;
+            success = false;
         }
-        //Debug.Log("Reservation request returned: " + x);
-
-    
-
-
+        finally
+        {
+            submissionInProgress = false;
+        }
 
         if (success)
         {
-            Debug.Log("Reservation created!");
-
             Close();
+        }
+        else if (completed > 0 || requestFailed)
+        {
+            Close();
+            string message = completed > 0
+                ? $"Saved {completed} occurrence(s). Check your reservations before trying again."
+                : "Could not confirm the reservation. Check your reservations before trying again.";
+            ErrorPopupManager.Instance.CreatePopup(message, "OK");
         }
         else
         {
-            Debug.Log("One or more rooms are unavailable.");
-
             ToggleErrorPopup(true);
         }
     }
 
+    private static DateTime CombineDateAndTime(DropdownMenu date, DropdownMenu time)
+    {
+        DateTime selectedDate = date.GetDate();
+        DateTime selectedTime = time.GetTime();
+        return selectedDate.Date.AddHours(selectedTime.Hour).AddMinutes(selectedTime.Minute);
+    }
     private IEnumerator SetDropdownValuesDelay()
     {
         yield return new WaitForSeconds(.1f);

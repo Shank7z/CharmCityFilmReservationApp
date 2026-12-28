@@ -35,7 +35,7 @@ public class ErrorPopup : MonoBehaviour
 
         while (GetComponent<CanvasGroup>().alpha != target)
         {
-            GetComponent<CanvasGroup>().alpha += fadeSpeed * change * Time.deltaTime;
+            cg.alpha = Mathf.MoveTowards(cg.alpha, target, fadeSpeed * Time.deltaTime);
             yield return null;
         }
         if (!alphaIncrease)
