@@ -53,17 +53,18 @@ public class ReservationPopup : MonoBehaviour
 
         DateTime dayStart = info.date;
         DateTime dayEnd = dayStart.AddDays(1);
+        if (info.reservationList.Count == 0) return;
+
+        Canvas.ForceUpdateCanvases();
+        RectTransform holderRect = reservationBarHolder.GetComponent<RectTransform>();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(holderRect);
+        int totalWidth = (int)holderRect.rect.width;
 
         foreach (Reservations r in info.reservationList)
         {
-            if (r.endTime <= dayStart || r.startTime >= dayEnd)
+            if (r.endTime <= dayStart || r.startTime >= dayEnd ||
+                !r.roomID.HasValue || r.roomID.Value < 1 || r.roomID.Value > roomColors.Count)
                 continue;
-            Canvas.ForceUpdateCanvases();
-            LayoutRebuilder.ForceRebuildLayoutImmediate(
-                reservationBarHolder.GetComponent<RectTransform>()
-            );
-            int totalWidth = (int)reservationBarHolder
-                .GetComponent<RectTransform>().rect.width;
 
             int anchoredX = (totalWidth / 5) * ((int)r.roomID - 1);
 
@@ -159,15 +160,18 @@ public class ReservationPopup : MonoBehaviour
 
     public IEnumerator Fade(bool alphaIncrease)
     {
-        float change = alphaIncrease ? 1f : -1f;
         float target = alphaIncrease ? 1f : 0f;
 
         CanvasGroup canvasGroup = GetComponent<CanvasGroup>();
+        canvasGroup.interactable = false;
+        canvasGroup.blocksRaycasts = true;
         while (canvasGroup.alpha != target)
         {
             canvasGroup.alpha = Mathf.MoveTowards(canvasGroup.alpha, target, fadeSpeed * Time.deltaTime);
             yield return null;
         }
+        canvasGroup.interactable = alphaIncrease;
+        canvasGroup.blocksRaycasts = alphaIncrease;
         if (!alphaIncrease)
         {
             titleBox.text = string.Empty;

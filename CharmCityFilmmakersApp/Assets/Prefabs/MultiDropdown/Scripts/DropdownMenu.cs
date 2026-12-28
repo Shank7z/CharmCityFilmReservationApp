@@ -33,12 +33,14 @@ public class DropdownMenu : MonoBehaviour
     public float dropdownFadeSpeed;
 
     private Coroutine fadeCoroutine;
+    private bool isOpen;
     [SerializeField] private string finalDisplayText;
 
     public int TotalDropdowns => dropdowns.Count;
 
     private void Start()
     {
+        isOpen = dropdownFolder.gameObject.activeSelf;
         SetText(displayFormat);
         CreateDropdowns();
         dropdownFolder.GetComponent<RectTransform>().sizeDelta = new Vector2(0, dropdownDimensions.y);
@@ -119,8 +121,8 @@ public class DropdownMenu : MonoBehaviour
 
     public void ToggleDropdown()
     {
-        StartFade(!dropdownFolder.gameObject.activeSelf);
-        closeArea.gameObject.SetActive(!closeArea.gameObject.activeSelf);
+        StartFade(!isOpen);
+        closeArea.gameObject.SetActive(isOpen);
     }
 
     private void CreateDropdowns()
@@ -134,13 +136,14 @@ public class DropdownMenu : MonoBehaviour
 
     public void StartFade(bool alphaIncrease)
     {
+        isOpen = alphaIncrease;
 
         if (fadeCoroutine != null)
         {
             StopCoroutine(fadeCoroutine);
             fadeCoroutine = null;
         }
-        fadeCoroutine = StartCoroutine(Fade(dropdownFolder.GetComponent<CanvasGroup>().alpha <= 0));
+        fadeCoroutine = StartCoroutine(Fade(alphaIncrease));
     }
 
 
@@ -149,8 +152,9 @@ public class DropdownMenu : MonoBehaviour
     {
         if(!dropdownFolder.gameObject.activeSelf) dropdownFolder.gameObject.SetActive(true);
         CanvasGroup dropdownCanvasGroup = dropdownFolder.GetComponent<CanvasGroup>();
-        float change = alphaIncrease ? 1f : -1f;
         float target = alphaIncrease ? 1f : 0f;
+        dropdownCanvasGroup.interactable = false;
+        dropdownCanvasGroup.blocksRaycasts = true;
 
         while (dropdownCanvasGroup.alpha != target)
         {
@@ -158,6 +162,8 @@ public class DropdownMenu : MonoBehaviour
                 dropdownCanvasGroup.alpha, target, dropdownFadeSpeed * Time.deltaTime);
             yield return null;
         }
+        dropdownCanvasGroup.interactable = alphaIncrease;
+        dropdownCanvasGroup.blocksRaycasts = alphaIncrease;
         if (!alphaIncrease) dropdownFolder.gameObject.SetActive(false);
     }
 

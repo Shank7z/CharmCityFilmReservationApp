@@ -15,7 +15,11 @@ public class LoadingAnimation : MonoBehaviour
 
     private IEnumerator Animate()
     {
+        if (image == null || frames == null || frames.Length == 0 || frameRate <= 0)
+            yield break;
+
         int frame = 0;
+        WaitForSeconds interval = new WaitForSeconds(1f / frameRate);
 
         while (true)
         {
@@ -25,7 +29,7 @@ public class LoadingAnimation : MonoBehaviour
             if (frame >= frames.Length)
                 frame = 0;
 
-            yield return new WaitForSeconds(1f / frameRate);
+            yield return interval;
         }
     }
 }

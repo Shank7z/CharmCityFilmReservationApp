@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,16 +13,19 @@ public class DayManager : MonoBehaviour
     public DayArgs info;
 
     private Image background;
+    private CanvasGroup[] barGroups;
     private void Awake()
     {
         if (dateText == null) dateText = transform.GetChild(0).GetComponent<TextMeshProUGUI>();
         background = GetComponentInParent<Image>();
+        barGroups = new CanvasGroup[bars.Length];
+        for (int i = 0; i < bars.Length; i++)
+            barGroups[i] = bars[i].GetComponent<CanvasGroup>();
     }
 
     public void Setup(DayArgs info)
     {
         ToggleDay(true);
-        Debug.Log("Running day setup");
         this.info = info;
         dateText.text = info.date.Day.ToString();
         if(info.reservationList?.Count > 0) barHolder.gameObject.SetActive(true);
@@ -47,12 +47,16 @@ public class DayManager : MonoBehaviour
 
     public void SetBars()
     {
-        Debug.Log("Toggling Bar Visibility");
-        for(int x=0; x < bars.Length; x++)
+        for (int i = 0; i < bars.Length; i++)
         {
-            List<Reservations> roomReserved = info.reservationList.Where(y => y.roomID == bars[x].roomID).ToList();
-            if (roomReserved.Count <= 0) bars[x].GetComponent<CanvasGroup>().alpha = 0;
-            else bars[x].GetComponent<CanvasGroup>().alpha = 1;
+            bool reserved = false;
+            foreach (Reservations reservation in info.reservationList)
+            {
+                if (reservation.roomID != bars[i].roomID) continue;
+                reserved = true;
+                break;
+            }
+            barGroups[i].alpha = reserved ? 1f : 0f;
         }
     }
 

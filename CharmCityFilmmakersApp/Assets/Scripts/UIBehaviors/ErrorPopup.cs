@@ -30,14 +30,17 @@ public class ErrorPopup : MonoBehaviour
 
     public IEnumerator Fade(bool alphaIncrease)
     {
-        float change = alphaIncrease ? 1f : -1f;
         float target = alphaIncrease ? 1f : 0f;
 
-        while (GetComponent<CanvasGroup>().alpha != target)
+        cg.interactable = false;
+        cg.blocksRaycasts = true;
+        while (cg.alpha != target)
         {
             cg.alpha = Mathf.MoveTowards(cg.alpha, target, fadeSpeed * Time.deltaTime);
             yield return null;
         }
+        cg.interactable = alphaIncrease;
+        cg.blocksRaycasts = alphaIncrease;
         if (!alphaIncrease)
         {
             Destroy(gameObject);

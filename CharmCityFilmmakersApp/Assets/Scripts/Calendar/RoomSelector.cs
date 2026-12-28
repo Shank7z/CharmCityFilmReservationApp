@@ -16,10 +16,12 @@ public class RoomSelector : MonoBehaviour
 
     public float fadeSpeed;
     private Coroutine fadeCoroutine;
+    private bool showingButtons;
     [SerializeField] private int roomCount;
 
     private void Start()
     {
+        showingButtons = roomButtonBucket.gameObject.activeSelf;
         roomCount = 0;
         foreach(Toggle t in roomButtons)
         {
@@ -37,7 +39,8 @@ public class RoomSelector : MonoBehaviour
             StopCoroutine(fadeCoroutine);
             fadeCoroutine = null;
         }
-        fadeCoroutine = StartCoroutine(Fade(!roomButtonBucket.gameObject.activeSelf));
+        showingButtons = !showingButtons;
+        fadeCoroutine = StartCoroutine(Fade(showingButtons));
     }
 
 
@@ -45,14 +48,17 @@ public class RoomSelector : MonoBehaviour
     public IEnumerator Fade(bool alphaIncrease)
     {
         if(alphaIncrease) roomButtonBucket.gameObject.SetActive(true);
-        float change = alphaIncrease ? 1f : -1f;
         float target = alphaIncrease ? 1f : 0f;
+        roomButtonBucket.interactable = false;
+        roomButtonBucket.blocksRaycasts = true;
 
         while (roomButtonBucket.alpha != target)
         {
             roomButtonBucket.alpha = Mathf.MoveTowards(roomButtonBucket.alpha, target, fadeSpeed * Time.deltaTime);
             yield return null;
         }
+        roomButtonBucket.interactable = alphaIncrease;
+        roomButtonBucket.blocksRaycasts = alphaIncrease;
         if (!alphaIncrease) roomButtonBucket.gameObject.SetActive(false);
     }
 
