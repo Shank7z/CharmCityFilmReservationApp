@@ -16,7 +16,7 @@ public class DayManager : MonoBehaviour
     public DayArgs info;
 
     private Image background;
-    private void Start()
+    private void Awake()
     {
         if (dateText == null) dateText = transform.GetChild(0).GetComponent<TextMeshProUGUI>();
         background = GetComponentInParent<Image>();
