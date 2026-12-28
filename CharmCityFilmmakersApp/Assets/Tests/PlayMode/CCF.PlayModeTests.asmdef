@@ -1,0 +1,6 @@
+{
+  "name": "CCF.PlayModeTests",
+  "references": [],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "autoReferenced": false
+}
