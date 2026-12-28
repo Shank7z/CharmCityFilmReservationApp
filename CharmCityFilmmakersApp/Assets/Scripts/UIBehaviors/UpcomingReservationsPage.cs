@@ -1,11 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
-using Unity.VisualScripting;
 using UnityEngine;
-using UnityEngine.UI;
 
 public class UpcomingReservationsPage : MonoBehaviour
 {
@@ -13,9 +10,16 @@ public class UpcomingReservationsPage : MonoBehaviour
     private int loadVersion;
     public Transform singleReservationPrefab;
     public Transform contentTransform;
-    private void OnEnable()
+    private async void OnEnable()
     {
-        Setup();
+        try
+        {
+            await Setup();
+        }
+        catch (Exception exception)
+        {
+            Debug.LogException(exception);
+        }
     }
     private void OnDisable()
     {
@@ -27,6 +31,7 @@ public class UpcomingReservationsPage : MonoBehaviour
     {
         foreach (Transform child in contentTransform)
         {
+            child.gameObject.SetActive(false);
             Destroy(child.gameObject);
         }
     }

@@ -1,6 +1,5 @@
 using System.Collections;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public enum Screens
@@ -9,6 +8,7 @@ public enum Screens
     Login,
     Calendar
 }
+
 public class AppController : MonoBehaviour
 {
     public static AppController Instance { get; private set; }
@@ -17,8 +17,11 @@ public class AppController : MonoBehaviour
     public Transform loginScreen;
     public Transform loadingScreen;
     public Transform calendarScreen;
-
     public Transform currentScreen;
+
+    private Transform pendingScreen;
+    private Coroutine transition;
+    private bool initializationStarted;
 
     private void OnEnable()
     {
@@ -32,14 +35,25 @@ public class AppController : MonoBehaviour
 
     private void Start()
     {
-        if (Instance == null) Instance = this;
-        else Destroy(gameObject);
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
 
+        Instance = this;
         currentScreen = loginScreen;
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
     }
 
     public void LoadApp()
     {
+        if (initializationStarted) return;
+        initializationStarted = true;
         StartCoroutine(Initialize());
     }
 
@@ -48,63 +62,75 @@ public class AppController : MonoBehaviour
         yield return new WaitForSeconds(2);
         if (currentScreen != loginScreen)
         {
-            yield return new WaitForSeconds(1f);
-            yield return StartCoroutine(ScreenTransition(Screens.Login));
+            yield return new WaitForSeconds(1);
+            ChangeScreen(Screens.Login);
+            while (transition != null) yield return null;
         }
-        loginScreen.GetComponent<LoginHandler>().Load();
+
+        if (currentScreen == loginScreen)
+            loginScreen.GetComponent<LoginHandler>().Load();
     }
 
     public void ChangeScreen(Screens screen)
     {
-        StartCoroutine(ScreenTransition(screen));
-    }
-
-    private IEnumerator ScreenTransition(Screens desiredScreen)
-    {
-        Debug.Log("Reached coroutine");
-        Transform newScreen;
-        switch(desiredScreen)
+        Transform target = ResolveScreen(screen);
+        if (target == null)
         {
-            case Screens.Splash:
-                newScreen = splashScreen;
-                break;
-            case Screens.Login:
-                newScreen = loginScreen;
-                break;
-            case Screens.Calendar:
-                newScreen = calendarScreen;
-                break;
-            default:
-                newScreen = loginScreen;
-                break;
-
+            Debug.LogError($"Screen {screen} is not assigned.", this);
+            return;
         }
-        yield return StartCoroutine(FadeScreen(loadingScreen, true, 4f));
-        newScreen.gameObject.SetActive(true);
 
-        if (currentScreen != null) currentScreen.gameObject.SetActive(false);
-
-        currentScreen = newScreen;
-        yield return new WaitForSeconds(1f);
-        yield return StartCoroutine(FadeScreen(loadingScreen, false, 4f));
-
-        yield return null;
+        if (transition == null && target == currentScreen) return;
+        pendingScreen = target;
+        if (transition == null)
+            transition = StartCoroutine(ProcessTransitions());
     }
 
-    private IEnumerator FadeScreen(Transform canvas, bool alphaIncrease, float speed)
+    private Transform ResolveScreen(Screens screen)
     {
-        if (alphaIncrease) loadingScreen.gameObject.SetActive(true);
-        CanvasGroup cg = canvas.GetComponent<CanvasGroup>();
-        Debug.Log("Loading screen coroutine");
-        float finalAlpha = alphaIncrease ? 1.0f : 0.0f;
-
-        while(cg.alpha != finalAlpha)
+        switch (screen)
         {
-            cg.alpha = Mathf.MoveTowards(cg.alpha, finalAlpha, speed * Time.deltaTime);
+            case Screens.Splash: return splashScreen;
+            case Screens.Calendar: return calendarScreen;
+            default: return loginScreen;
+        }
+    }
+
+    private IEnumerator ProcessTransitions()
+    {
+        while (pendingScreen != null)
+        {
+            yield return FadeLoadingScreen(true);
+
+            // Use the latest requested destination while the loading overlay fades in.
+            Transform target = pendingScreen;
+            pendingScreen = null;
+            if (target != null && target != currentScreen)
+            {
+                target.gameObject.SetActive(true);
+                if (currentScreen != null) currentScreen.gameObject.SetActive(false);
+                currentScreen = target;
+            }
+
+            yield return new WaitForSeconds(1);
+            yield return FadeLoadingScreen(false);
+            if (pendingScreen == currentScreen) pendingScreen = null;
+        }
+
+        transition = null;
+    }
+
+    private IEnumerator FadeLoadingScreen(bool show)
+    {
+        if (show) loadingScreen.gameObject.SetActive(true);
+        CanvasGroup group = loadingScreen.GetComponent<CanvasGroup>();
+        float target = show ? 1f : 0f;
+        while (group.alpha != target)
+        {
+            group.alpha = Mathf.MoveTowards(group.alpha, target, 4f * Time.unscaledDeltaTime);
             yield return null;
         }
-        if(!alphaIncrease) loadingScreen.gameObject.SetActive(false);
- 
-    }
 
+        if (!show) loadingScreen.gameObject.SetActive(false);
+    }
 }
