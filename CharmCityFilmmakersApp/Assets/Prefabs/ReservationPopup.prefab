@@ -10742,7 +10742,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4998214691336348957, guid: 12c621d90772f0a4b943959035c32e04, type: 3}
       propertyPath: m_text
-      value: Reservation title
+      value: Reservation Title
       objectReference: {fileID: 0}
     - target: {fileID: 4998214691336348957, guid: 12c621d90772f0a4b943959035c32e04, type: 3}
       propertyPath: m_fontSize
