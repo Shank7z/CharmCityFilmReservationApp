@@ -88,7 +88,8 @@ public class LoginHandler : MonoBehaviour
             float moveT = logoMoveCurve.Evaluate(t);
             float resizeT = logoResizeCurve.Evaluate(t);
             logo.anchoredPosition = Vector2.Lerp(logoStartPos, logoEndPos, moveT);
-            logo.localScale = Vector2.Lerp(logoStartSize, logoEndSize, resizeT);
+            Vector2 scale = Vector2.Lerp(logoStartSize, logoEndSize, resizeT);
+            logo.localScale = new Vector3(scale.x, scale.y, 1);
             yield return null;
         }
     }

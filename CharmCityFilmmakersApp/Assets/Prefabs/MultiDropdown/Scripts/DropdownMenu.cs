@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
@@ -13,6 +13,8 @@ public enum DropdownType
     Date,
     Time,
 }
+
+public enum ReservationPickerKind { Date, Time, Repeat }
 
 public class DropdownMenu : MonoBehaviour
 {
@@ -32,19 +34,63 @@ public class DropdownMenu : MonoBehaviour
     public string displayFormat;
     public float dropdownFadeSpeed;
 
-    private Coroutine fadeCoroutine;
+
     private bool isOpen;
+    private bool mobilePicker;
+    private ReservationPickerKind pickerKind;
+    private MobileReservationPicker activePicker;
     [SerializeField] private string finalDisplayText;
 
     public int TotalDropdowns => dropdowns.Count;
 
     private void Start()
     {
+        if (mobilePicker)
+        {
+            InitializeMobileValues();
+            return;
+        }
         isOpen = dropdownFolder.gameObject.activeSelf;
         SetText(displayFormat);
         CreateDropdowns();
         dropdownFolder.GetComponent<RectTransform>().sizeDelta = new Vector2(0, dropdownDimensions.y);
         GetComponent<RectTransform>().sizeDelta = dropdownDimensions;
+        UpdateText();
+    }
+
+    public void ConfigureMobilePicker(ReservationPickerKind kind)
+    {
+        mobilePicker = true;
+        pickerKind = kind;
+    }
+
+    private void InitializeMobileValues()
+    {
+        dropdownFolder.gameObject.SetActive(false);
+        closeArea.gameObject.SetActive(false);
+        dropdowns.Clear();
+        DateTime now = DateTime.Now;
+        string[] values = pickerKind == ReservationPickerKind.Date
+            ? new[] { now.Month.ToString(), now.Day.ToString(), now.Year.ToString() }
+            : pickerKind == ReservationPickerKind.Time
+                ? new[] { (now.Hour % 12 == 0 ? 12 : now.Hour % 12).ToString(), now.Minute.ToString("00"), now.Hour < 12 ? "am" : "pm" }
+                : new[] { "Does not repeat" };
+        foreach (string value in values)
+        {
+            var holder = new GameObject("Picker value");
+            holder.transform.SetParent(transform, false);
+            holder.SetActive(false);
+            var dropdown = holder.AddComponent<Dropdown>();
+            dropdown.Create(this);
+            dropdowns.Add(dropdown);
+            dropdown.SetDropDownValue(value);
+        }
+        GetComponent<RectTransform>().sizeDelta = dropdownDimensions;
+        var label = displayText.rectTransform;
+        label.anchorMin = Vector2.zero; label.anchorMax = Vector2.one;
+        label.offsetMin = new Vector2(18, 0); label.offsetMax = new Vector2(-48, 0);
+        displayText.alignment = TextAlignmentOptions.MidlineLeft;
+        MobileReservationPicker.AddChevron((RectTransform)openDropdownButton.transform);
         UpdateText();
     }
 
@@ -101,6 +147,21 @@ public class DropdownMenu : MonoBehaviour
 
     public void UpdateText()
     {
+        if (mobilePicker)
+        {
+            if (displayText == null || dropdowns.Count == 0) return;
+            try
+            {
+                if (pickerKind == ReservationPickerKind.Date && dropdowns.Count == 3)
+                    displayText.text = GetDate().ToString("MMM d, yyyy");
+                else if (pickerKind == ReservationPickerKind.Time && dropdowns.Count == 3)
+                    displayText.text = GetTime().ToString("h:mm tt");
+                else if (pickerKind == ReservationPickerKind.Repeat) displayText.text = GetString();
+            }
+            catch (ArgumentException) { } // A multi-part value may be temporarily incomplete.
+            catch (FormatException) { }
+            return;
+        }
         finalDisplayText = displayFormat;
         for (int x = 0; x < dropdowns.Count; x++)
         {
@@ -121,9 +182,41 @@ public class DropdownMenu : MonoBehaviour
 
     public void ToggleDropdown()
     {
+        if (mobilePicker)
+        {
+            if (activePicker == null) activePicker = MobileReservationPicker.Open(this, pickerKind);
+            else activePicker.Close();
+            return;
+        }
         StartFade(!isOpen);
         closeArea.gameObject.SetActive(isOpen);
     }
+
+    private void OnDisable()
+    {
+        if (activePicker != null) activePicker.Close();
+    }
+
+    public void PickerClosed(MobileReservationPicker picker)
+    {
+        if (activePicker == picker) activePicker = null;
+    }
+
+    public void SetPickerDate(DateTime date)
+    {
+        dropdowns[0].SetDropDownValue(date.Month.ToString());
+        dropdowns[1].SetDropDownValue(date.Day.ToString());
+        dropdowns[2].SetDropDownValue(date.Year.ToString());
+    }
+
+    public void SetPickerTime(int hour24, int minute)
+    {
+        dropdowns[0].SetDropDownValue((hour24 % 12 == 0 ? 12 : hour24 % 12).ToString());
+        dropdowns[1].SetDropDownValue(minute.ToString("00"));
+        dropdowns[2].SetDropDownValue(hour24 < 12 ? "am" : "pm");
+    }
+
+    public void SetPickerRepeat(string value) => dropdowns[0].SetDropDownValue(value);
 
     private void CreateDropdowns()
     {
@@ -137,34 +230,10 @@ public class DropdownMenu : MonoBehaviour
     public void StartFade(bool alphaIncrease)
     {
         isOpen = alphaIncrease;
-
-        if (fadeCoroutine != null)
-        {
-            StopCoroutine(fadeCoroutine);
-            fadeCoroutine = null;
-        }
-        fadeCoroutine = StartCoroutine(Fade(alphaIncrease));
+        var group = dropdownFolder.GetComponent<CanvasGroup>();
+        group.alpha = 1;
+        group.interactable = isOpen;
+        group.blocksRaycasts = isOpen;
+        dropdownFolder.gameObject.SetActive(isOpen);
     }
-
-
-
-    public IEnumerator Fade(bool alphaIncrease)
-    {
-        if(!dropdownFolder.gameObject.activeSelf) dropdownFolder.gameObject.SetActive(true);
-        CanvasGroup dropdownCanvasGroup = dropdownFolder.GetComponent<CanvasGroup>();
-        float target = alphaIncrease ? 1f : 0f;
-        dropdownCanvasGroup.interactable = false;
-        dropdownCanvasGroup.blocksRaycasts = true;
-
-        while (dropdownCanvasGroup.alpha != target)
-        {
-            dropdownCanvasGroup.alpha = Mathf.MoveTowards(
-                dropdownCanvasGroup.alpha, target, dropdownFadeSpeed * Time.deltaTime);
-            yield return null;
-        }
-        dropdownCanvasGroup.interactable = alphaIncrease;
-        dropdownCanvasGroup.blocksRaycasts = alphaIncrease;
-        if (!alphaIncrease) dropdownFolder.gameObject.SetActive(false);
-    }
-
 }

@@ -1,4 +1,4 @@
-using System.Collections;
+﻿
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,7 +15,7 @@ public class RoomSelector : MonoBehaviour
     public Color selectedColor;
 
     public float fadeSpeed;
-    private Coroutine fadeCoroutine;
+
     private bool showingButtons;
     [SerializeField] private int roomCount;
 
@@ -33,38 +33,16 @@ public class RoomSelector : MonoBehaviour
 
     public void ToggleShowButtons()
     {
-
-        if (fadeCoroutine != null)
-        {
-            StopCoroutine(fadeCoroutine);
-            fadeCoroutine = null;
-        }
         showingButtons = !showingButtons;
-        fadeCoroutine = StartCoroutine(Fade(showingButtons));
+        roomButtonBucket.alpha = 1;
+        roomButtonBucket.interactable = showingButtons;
+        roomButtonBucket.blocksRaycasts = showingButtons;
+        roomButtonBucket.gameObject.SetActive(showingButtons);
     }
-
-
-
-    public IEnumerator Fade(bool alphaIncrease)
-    {
-        if(alphaIncrease) roomButtonBucket.gameObject.SetActive(true);
-        float target = alphaIncrease ? 1f : 0f;
-        roomButtonBucket.interactable = false;
-        roomButtonBucket.blocksRaycasts = true;
-
-        while (roomButtonBucket.alpha != target)
-        {
-            roomButtonBucket.alpha = Mathf.MoveTowards(roomButtonBucket.alpha, target, fadeSpeed * Time.deltaTime);
-            yield return null;
-        }
-        roomButtonBucket.interactable = alphaIncrease;
-        roomButtonBucket.blocksRaycasts = alphaIncrease;
-        if (!alphaIncrease) roomButtonBucket.gameObject.SetActive(false);
-    }
-
     public void ToggleChange(bool b)
     {
         roomCount += b ? 1 : -1;
         roomCountText.text = roomCount.ToString();
     }
 }
+

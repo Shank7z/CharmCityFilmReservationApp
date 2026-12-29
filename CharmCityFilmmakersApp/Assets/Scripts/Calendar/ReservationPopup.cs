@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 using System.Collections;
 using TMPro;
@@ -28,12 +28,31 @@ public class ReservationPopup : MonoBehaviour
 
     public List<Color> roomColors;
 
-    private Coroutine fadeCoroutine;
+    private CcfPopupTransition transition;
+    private CcfPopupTransition conflictTransition;
     private bool submissionInProgress;
     public float fadeSpeed;
 
     public DateTime start;
     public DateTime end;
+
+    private void Awake()
+    {
+        if (roomColors == null) roomColors = new List<Color>();
+        roomColors.Clear();
+        for (int id = 1; id <= CcfUiStyle.RoomCount; id++) roomColors.Add(CcfUiStyle.Room(id));
+        startDate.ConfigureMobilePicker(ReservationPickerKind.Date);
+        endDate.ConfigureMobilePicker(ReservationPickerKind.Date);
+        startTime.ConfigureMobilePicker(ReservationPickerKind.Time);
+        endTime.ConfigureMobilePicker(ReservationPickerKind.Time);
+        repetition.ConfigureMobilePicker(ReservationPickerKind.Repeat);
+        CcfDialogStyle.PrepareConflict(ErrorPopup, transform);
+        conflictTransition = CcfPopupTransition.For(ErrorPopup.gameObject, ErrorPopup.GetComponent<Image>());
+        conflictTransition.ResetHidden();
+        ErrorPopup.gameObject.SetActive(false);
+        transition = CcfPopupTransition.For(gameObject, transform.Find("Blocker")?.GetComponent<Image>());
+    }
+
     public void Setup(DayArgs da)
     {
         this.info = da;
@@ -45,9 +64,15 @@ public class ReservationPopup : MonoBehaviour
 
     public void ToggleErrorPopup(bool b)
     {
-        ErrorPopup.gameObject.SetActive(b);
+        if (b)
+        {
+            CcfDialogStyle.PrepareConflict(ErrorPopup, transform);
+            ErrorPopup.gameObject.SetActive(true);
+            conflictTransition.Show();
+        }
+        else if (ErrorPopup.gameObject.activeSelf)
+            conflictTransition.Hide(() => ErrorPopup.gameObject.SetActive(false));
     }
-
     private void SetupDisplay()
     {
 
@@ -148,45 +173,23 @@ public class ReservationPopup : MonoBehaviour
 
     public void StartFade(bool alphaIncrease)
     {
-        if (fadeCoroutine != null)
-        {
-            StopCoroutine(fadeCoroutine);
-            fadeCoroutine = null;
-        }
-        fadeCoroutine = StartCoroutine(Fade(alphaIncrease));
+        if (alphaIncrease) transition.Show();
+        else transition.Hide(FinishClosing);
     }
 
-
-
-    public IEnumerator Fade(bool alphaIncrease)
+    private void FinishClosing()
     {
-        float target = alphaIncrease ? 1f : 0f;
-
-        CanvasGroup canvasGroup = GetComponent<CanvasGroup>();
-        canvasGroup.interactable = false;
-        canvasGroup.blocksRaycasts = true;
-        while (canvasGroup.alpha != target)
+        if (ErrorPopup.gameObject.activeSelf)
         {
-            canvasGroup.alpha = Mathf.MoveTowards(canvasGroup.alpha, target, fadeSpeed * Time.deltaTime);
-            yield return null;
+            conflictTransition.ResetHidden();
+            ErrorPopup.gameObject.SetActive(false);
         }
-        canvasGroup.interactable = alphaIncrease;
-        canvasGroup.blocksRaycasts = alphaIncrease;
-        if (!alphaIncrease)
-        {
-            titleBox.text = string.Empty;
-            notesBox.text = string.Empty;
-            Debug.Log("VALUE: " + titleBox.text);
-            Debug.Log("VALUE: " + notesBox.text);
-            gameObject.SetActive(false);
-            foreach (Transform t in reservationBarHolder)
-            {
-                Destroy(t.gameObject);
-            }
-            ToggleErrorPopup(false);
-        }
+        titleBox.text = string.Empty;
+        notesBox.text = string.Empty;
+        foreach (Transform t in reservationBarHolder)
+            Destroy(t.gameObject);
+        gameObject.SetActive(false);
     }
-
     public void SubmitReservations()
     {
         Debug.Log("Button clicked");
@@ -316,3 +319,4 @@ public class ReservationPopup : MonoBehaviour
         }
     }
 }
+

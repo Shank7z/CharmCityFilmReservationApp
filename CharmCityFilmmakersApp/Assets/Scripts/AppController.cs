@@ -22,6 +22,19 @@ public class AppController : MonoBehaviour
     private Transform pendingScreen;
     private Coroutine transition;
     private bool initializationStarted;
+    private NavBar navigation;
+
+    private void Awake()
+    {
+        navigation = FindFirstObjectByType<NavBar>(FindObjectsInactive.Include);
+        SetNavigationVisible(false);
+    }
+
+    private void SetNavigationVisible(bool visible)
+    {
+        if (navigation != null && navigation.gameObject.activeSelf != visible)
+            navigation.gameObject.SetActive(visible);
+    }
 
     private void OnEnable()
     {
@@ -122,7 +135,11 @@ public class AppController : MonoBehaviour
 
     private IEnumerator FadeLoadingScreen(bool show)
     {
-        if (show) loadingScreen.gameObject.SetActive(true);
+        if (show)
+        {
+            SetNavigationVisible(false);
+            loadingScreen.gameObject.SetActive(true);
+        }
         CanvasGroup group = loadingScreen.GetComponent<CanvasGroup>();
         float target = show ? 1f : 0f;
         while (group.alpha != target)
@@ -131,6 +148,10 @@ public class AppController : MonoBehaviour
             yield return null;
         }
 
-        if (!show) loadingScreen.gameObject.SetActive(false);
+        if (!show)
+        {
+            loadingScreen.gameObject.SetActive(false);
+            SetNavigationVisible(currentScreen == calendarScreen);
+        }
     }
 }

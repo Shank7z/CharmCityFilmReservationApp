@@ -23,6 +23,15 @@ public class SingleMonthPage : MonoBehaviour
 
     public List<DayManager> days;
 
+    private void Awake()
+    {
+        var legend = transform.Find("Header/RoomLegend")?.GetComponent<TextMeshProUGUI>();
+        if (legend == null) return;
+        legend.richText = true;
+        legend.color = Color.white;
+        legend.text = CcfUiStyle.RoomLegendMarkup(true);
+    }
+
     public void SetDateTime(DateTime dt)
     {
         monthStart = dt;

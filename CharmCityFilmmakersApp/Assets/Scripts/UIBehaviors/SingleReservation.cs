@@ -15,6 +15,7 @@ public class SingleReservation : MonoBehaviour
 
     public TextMeshProUGUI dateText;
     public TextMeshProUGUI titleText;
+    public TextMeshProUGUI statusText;
 
     private DateTime end;
     private DateTime start;
@@ -24,13 +25,25 @@ public class SingleReservation : MonoBehaviour
         start = reservations[0].startTime;
         end = reservations[0].endTime;
         titleText.text = reservations[0].title;
-        dateText.text = "Start: " + start.ToString("d") +" " + start.ToString("t") + 
-            "\n" +
-            "End:  " + end.ToString("d") + " " + end.ToString("t");
-
+        if (statusText != null)
+        {
+            string status = reservations[0].status;
+            foreach (Reservations reservation in reservations)
+                if (!string.Equals(status, reservation.status, StringComparison.OrdinalIgnoreCase))
+                    status = "Mixed";
+            statusText.text = string.IsNullOrWhiteSpace(status) ? "Unknown" : status.Trim();
+            statusText.color = CcfUiStyle.Status(status);
+        }
+        dateText.text = start.ToString("MMM d, yyyy · h:mm tt") + " – " + end.ToString("MMM d · h:mm tt");
         foreach (Reservations r in reservations)
         {
-            roomIcons[(int)r.roomID-1].gameObject.SetActive(true);
+            if (r.roomID.HasValue && r.roomID.Value >= 1 && r.roomID.Value <= roomIcons.Length)
+            {
+                var icon = roomIcons[r.roomID.Value - 1];
+                var image = icon.GetComponent<Image>();
+                if (image != null) image.color = CcfUiStyle.Room(r.roomID.Value);
+                icon.gameObject.SetActive(true);
+            }
         }
     }
 
@@ -47,8 +60,7 @@ public class SingleReservation : MonoBehaviour
 
     public void ShowPopup()
     {
-        string newPopupText = "Delete Reservation?" + "\n\n" + 
-            titleText.text + "\n" + 
+        string newPopupText = titleText.text + "\n" + 
             "Start: " + start.ToString("d") + " " + start.ToString("t") +
             "\n" +
             "End:  " + end.ToString("d") + " " + end.ToString("t"); ;

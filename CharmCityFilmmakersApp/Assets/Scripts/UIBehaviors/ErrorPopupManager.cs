@@ -20,7 +20,7 @@ public class ErrorPopupManager : MonoBehaviour
 
     public void CreatePopup(string message, string b1Text)
     {
-        if(currentPopup != null) Destroy(currentPopup.gameObject);
+        if (currentPopup != null) currentPopup.ClosePopup();
         currentPopup = Instantiate(ErrorPopupPrefab, FindFirstObjectByType<Canvas>().transform).GetComponent<ErrorPopup>();
         currentPopup.Setup(popupLocation, message, b1Text);
     }
@@ -28,7 +28,7 @@ public class ErrorPopupManager : MonoBehaviour
     public ErrorPopup DisplayPremadePopup(Transform p)
     {
         Debug.Log("Trying to display");
-        if (currentPopup != null) Destroy(currentPopup.gameObject);
+        if (currentPopup != null) currentPopup.ClosePopup();
         currentPopup = Instantiate(p, FindFirstObjectByType<Canvas>().transform).GetComponent<ErrorPopup>();
         currentPopup.GetComponent<RectTransform>().anchoredPosition = popupLocation;
         return currentPopup;

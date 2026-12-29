@@ -9,6 +9,7 @@ public class AdaptiveCalendarGrid : MonoBehaviour
     private RectTransform rect;
     private Coroutine pendingResize;
     private float lastWidth = -1f;
+    private float lastHeight = -1f;
 
     private void Awake()
     {
@@ -23,7 +24,8 @@ public class AdaptiveCalendarGrid : MonoBehaviour
 
     private void OnRectTransformDimensionsChange()
     {
-        if (isActiveAndEnabled && rect != null && !Mathf.Approximately(rect.rect.width, lastWidth))
+        if (isActiveAndEnabled && rect != null &&
+            (!Mathf.Approximately(rect.rect.width, lastWidth) || !Mathf.Approximately(rect.rect.height, lastHeight)))
             QueueResize();
     }
 
@@ -44,9 +46,13 @@ public class AdaptiveCalendarGrid : MonoBehaviour
         pendingResize = null;
         if (grid == null || rect == null) yield break;
         float width = rect.rect.width;
-        if (width <= 0 || Mathf.Approximately(width, lastWidth)) yield break;
+        float height = rect.rect.height;
+        if (width <= 0 || height <= 0 ||
+            (Mathf.Approximately(width, lastWidth) && Mathf.Approximately(height, lastHeight))) yield break;
         lastWidth = width;
+        lastHeight = height;
         float availableWidth = width - grid.padding.left - grid.padding.right - grid.spacing.x * 6;
-        grid.cellSize = new Vector2(Mathf.Max(0, availableWidth / 7f), grid.cellSize.y);
+        float availableHeight = height - grid.padding.top - grid.padding.bottom - grid.spacing.y * 5;
+        grid.cellSize = new Vector2(Mathf.Max(0, availableWidth / 7f), Mathf.Max(0, availableHeight / 6f));
     }
 }

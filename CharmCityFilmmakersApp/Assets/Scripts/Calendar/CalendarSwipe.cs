@@ -18,19 +18,35 @@ public class CalendarSwipe : MonoBehaviour, IEndDragHandler, IBeginDragHandler, 
 
     private Vector2 dragStartPosition;
     private float pageWidth;
+    private Vector2 viewportSize;
     private Coroutine slideCoroutine;
     private bool hasReordered;
 
     private void Start()
     {
-        viewport = scrollRect.viewport;
-        pageWidth = viewport.rect.width + spacing;
-        pages.sizeDelta = new Vector2(pageWidth * 3 - spacing, pages.sizeDelta.y);
-        pages.anchoredPosition = new Vector2(-(pageWidth), 0);
-        foreach(RectTransform rt in singlePages)
-        {
-            rt.sizeDelta = new Vector2(viewport.rect.width, rt.sizeDelta.y);
-        }
+        viewport = scrollRect.viewport != null ? scrollRect.viewport : (RectTransform)scrollRect.transform;
+        ResizePages(1);
+    }
+
+    private void LateUpdate()
+    {
+        if (viewport == null || viewport.rect.size == viewportSize) return;
+        int page = pageWidth > 0 ? Mathf.RoundToInt(-pages.anchoredPosition.x / pageWidth) : 1;
+        if (slideCoroutine != null) StopCoroutine(slideCoroutine);
+        slideCoroutine = null;
+        ResizePages(Mathf.Clamp(page, 0, singlePages.Length - 1));
+    }
+
+    private void ResizePages(int page)
+    {
+        viewportSize = viewport.rect.size;
+        if (viewportSize.x <= 0 || viewportSize.y <= 0) return;
+        pageWidth = viewportSize.x + spacing;
+        pages.sizeDelta = new Vector2(pageWidth * singlePages.Length - spacing, viewportSize.y);
+        foreach (RectTransform rect in singlePages)
+            rect.sizeDelta = viewportSize;
+        pages.anchoredPosition = new Vector2(-page * pageWidth, 0);
+        scrollRect.StopMovement();
     }
 
     public void OnEndDrag(PointerEventData eventData)

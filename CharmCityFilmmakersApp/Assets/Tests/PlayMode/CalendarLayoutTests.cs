@@ -29,10 +29,12 @@ public class CalendarLayoutTests
         yield return null;
         yield return null;
         Assert.That(grid.cellSize.x, Is.EqualTo(100).Within(0.1f));
+        Assert.That(grid.cellSize.y, Is.EqualTo(400f / 6).Within(0.1f));
 
-        rect.sizeDelta = new Vector2(350, 400);
+        rect.sizeDelta = new Vector2(350, 600);
         yield return null;
         yield return null;
         Assert.That(grid.cellSize.x, Is.EqualTo(50).Within(0.1f));
+        Assert.That(grid.cellSize.y, Is.EqualTo(100).Within(0.1f));
     }
 }
