@@ -35,12 +35,29 @@ public class CalendarManager : MonoBehaviour
     private async void PageSetup()
     {
         DateTime currentMonthStart = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+        currentMonth = currentMonthStart;
         for (int x=0; x< pages.Count; x++)
         {
             pages[x].SetDateTime(currentMonthStart.AddMonths(x - 1));
             pages[x].SetHeaderText();
-            await pages[x].SetGrid(daysToDisplay);
         }
+        await Task.WhenAll(pages.Select(page => page.SetGrid(daysToDisplay)));
+    }
+
+    public async Task JumpToMonth(DateTime date)
+    {
+        if (pages.Count == 0) return;
+        var ordered = pages.OrderBy(page => page.transform.GetSiblingIndex()).ToList();
+        int center = ordered.Count / 2;
+        currentMonth = new DateTime(date.Year, date.Month, 1);
+        var swipe = FindFirstObjectByType<CalendarSwipe>(FindObjectsInactive.Include);
+        swipe?.CenterPages();
+        for (int i = 0; i < ordered.Count; i++)
+        {
+            ordered[i].SetDateTime(currentMonth.AddMonths(i - center));
+            ordered[i].SetHeaderText();
+        }
+        await Task.WhenAll(ordered.Select(page => page.SetGrid(daysToDisplay)));
     }
 
     public void LayoutSetup()

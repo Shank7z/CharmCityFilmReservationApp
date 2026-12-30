@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 using System.Threading.Tasks;
 
 [Serializable]
@@ -25,11 +26,23 @@ public class SingleMonthPage : MonoBehaviour
 
     private void Awake()
     {
+        BindMonthSelector(monthText);
+        BindMonthSelector(yearText);
         var legend = transform.Find("Header/RoomLegend")?.GetComponent<TextMeshProUGUI>();
         if (legend == null) return;
         legend.richText = true;
         legend.color = Color.white;
         legend.text = CcfUiStyle.RoomLegendMarkup(true);
+    }
+
+    private void BindMonthSelector(TextMeshProUGUI label)
+    {
+        if (label == null) return;
+        label.raycastTarget = true;
+        var button = label.GetComponent<Button>();
+        if (button == null) button = label.gameObject.AddComponent<Button>();
+        button.transition = Selectable.Transition.None;
+        button.onClick.AddListener(() => CalendarMonthPicker.Open(this));
     }
 
     public void SetDateTime(DateTime dt)

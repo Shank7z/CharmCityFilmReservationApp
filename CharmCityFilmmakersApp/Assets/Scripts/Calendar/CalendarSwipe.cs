@@ -49,6 +49,15 @@ public class CalendarSwipe : MonoBehaviour, IEndDragHandler, IBeginDragHandler, 
         scrollRect.StopMovement();
     }
 
+    public void CenterPages()
+    {
+        if (slideCoroutine != null) StopCoroutine(slideCoroutine);
+        slideCoroutine = null;
+        if (viewport == null)
+            viewport = scrollRect.viewport != null ? scrollRect.viewport : (RectTransform)scrollRect.transform;
+        ResizePages(singlePages.Length / 2);
+    }
+
     public void OnEndDrag(PointerEventData eventData)
     {
         float currentX = -pages.anchoredPosition.x;
