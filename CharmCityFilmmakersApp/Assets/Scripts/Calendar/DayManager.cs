@@ -63,6 +63,6 @@ public class DayManager : MonoBehaviour
     public void OpenReservationPopup()
     {
         Debug.Log($"Clicked {info.date}");
-        CalendarManager.Instance.ShowReservationPopup(info);
+        CalendarManager.Instance.ShowDaySchedule(info);
     }
 }

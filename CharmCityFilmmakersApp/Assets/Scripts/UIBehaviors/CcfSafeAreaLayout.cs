@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,7 +10,7 @@ public class CcfSafeAreaLayout : MonoBehaviour
     private const float NavigationHeight = 160f;
     private const float ScreenGap = 16f;
     private const float PopupMargin = 24f;
-    private static readonly Vector2 PopupMaximum = new Vector2(1000, 1800);
+    private static readonly Vector2 PopupMaximum = new Vector2(1000, 1370);
 
     private struct ScreenRect
     {
@@ -63,9 +63,6 @@ public class CcfSafeAreaLayout : MonoBehaviour
                 popupArea = child.Find("PopupArea") as RectTransform;
                 if (popupArea != null && popupArea.Find("TopBar") is RectTransform topBar)
                     topBar.SetAsLastSibling(); // The room picker must draw above the form fields.
-                var repetition = child.GetComponent<ReservationPopup>().repetition;
-                if (repetition != null && repetition.transform is RectTransform repeatRect)
-                    repeatRect.anchoredPosition = new Vector2(repeatRect.anchoredPosition.x, -270);
                 if (child.Find("CloseArea") is RectTransform closeArea)
                 {
                     closeArea.offsetMin = Vector2.zero;
@@ -108,6 +105,7 @@ public class CcfSafeAreaLayout : MonoBehaviour
     {
         ApplySafeArea(Screen.safeArea, new Vector2Int(Screen.width, Screen.height));
     }
+
 
     public static Rect NormalizedSafeArea(Rect safe, Vector2Int resolution)
     {
@@ -160,3 +158,5 @@ public class CcfSafeAreaLayout : MonoBehaviour
         lastNavigationVisible = showNavigation;
     }
 }
+
+

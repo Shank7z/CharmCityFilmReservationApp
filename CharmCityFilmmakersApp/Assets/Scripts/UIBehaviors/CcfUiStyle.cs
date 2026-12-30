@@ -19,6 +19,8 @@ public static class CcfUiStyle
     public static readonly Color DialogScrim = new Color(0.04f, 0.03f, 0.08f, 0.72f);
 
     public const int RoomCount = 5;
+    private static readonly string[] RoomNames = { "Sound Stage", "Conference", "Work Room", "Editing Bay", "KRASH" };
+    public static string RoomName(int id) => id >= 1 && id <= RoomNames.Length ? RoomNames[id - 1] : "Room";
     private static readonly Color[] Rooms =
     {
         new Color32(132, 165, 218, 255), // Blue

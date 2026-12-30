@@ -5,15 +5,12 @@ using TMPro;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using UnityEngine.UI;
-// need title and notes
 public class ReservationPopup : MonoBehaviour
 {
     public bool editing = false;
     public int editingGroupID;
     public static ReservationPopup Instance;
     [SerializeField] private DayArgs info;
-    [SerializeField] private Transform reservationBarHolder;
-    [SerializeField] private Transform reservationBarPrefab;
     [SerializeField] private Transform ErrorPopup;
     public TextMeshProUGUI dateText;
     public RoomSelector selector;
@@ -22,15 +19,16 @@ public class ReservationPopup : MonoBehaviour
     public DropdownMenu startTime;
     public DropdownMenu endTime;
     public DropdownMenu repetition;
+    public RepeatOptionsView repeatOptionsPrefab;
 
     public TMP_InputField titleBox;
     public TMP_InputField notesBox;
-
-    public List<Color> roomColors;
-
     private CcfPopupTransition transition;
     private CcfPopupTransition conflictTransition;
     private bool submissionInProgress;
+    private DateTime? slotStart, slotEnd;
+    private int? slotRoom;
+    private DaySchedulePopup returnSchedule;
     public float fadeSpeed;
 
     public DateTime start;
@@ -38,9 +36,6 @@ public class ReservationPopup : MonoBehaviour
 
     private void Awake()
     {
-        if (roomColors == null) roomColors = new List<Color>();
-        roomColors.Clear();
-        for (int id = 1; id <= CcfUiStyle.RoomCount; id++) roomColors.Add(CcfUiStyle.Room(id));
         startDate.ConfigureMobilePicker(ReservationPickerKind.Date);
         endDate.ConfigureMobilePicker(ReservationPickerKind.Date);
         startTime.ConfigureMobilePicker(ReservationPickerKind.Time);
@@ -55,11 +50,31 @@ public class ReservationPopup : MonoBehaviour
 
     public void Setup(DayArgs da)
     {
+        slotStart = slotEnd = null;
+        slotRoom = null;
+        returnSchedule = null;
+        SetBackdrop(false);
         this.info = da;
         dateText.text = info.date.ToString("D");
         StartCoroutine(SetDropdownValuesDelay());
-        SetupDisplay();
         StartFade(true);
+    }
+
+    public void SetupForSlot(DayArgs day, int roomId, DateTime startTime, DateTime endTime,
+        DaySchedulePopup schedule = null)
+    {
+        Setup(day);
+        slotRoom = roomId; // Zero selects the full studio.
+        slotStart = startTime;
+        slotEnd = endTime;
+        returnSchedule = schedule;
+        SetBackdrop(schedule != null);
+    }
+
+    private void SetBackdrop(bool overSchedule)
+    {
+        var scrim = transform.Find("CloseArea")?.GetComponent<Image>();
+        if (scrim != null) scrim.color = new Color(.04f, .03f, .08f, overSchedule ? .4f : .65f);
     }
 
     public void ToggleErrorPopup(bool b)
@@ -72,59 +87,6 @@ public class ReservationPopup : MonoBehaviour
         }
         else if (ErrorPopup.gameObject.activeSelf)
             conflictTransition.Hide(() => ErrorPopup.gameObject.SetActive(false));
-    }
-    private void SetupDisplay()
-    {
-
-        DateTime dayStart = info.date;
-        DateTime dayEnd = dayStart.AddDays(1);
-        if (info.reservationList.Count == 0) return;
-
-        Canvas.ForceUpdateCanvases();
-        RectTransform holderRect = reservationBarHolder.GetComponent<RectTransform>();
-        LayoutRebuilder.ForceRebuildLayoutImmediate(holderRect);
-        int totalWidth = (int)holderRect.rect.width;
-
-        foreach (Reservations r in info.reservationList)
-        {
-            if (r.endTime <= dayStart || r.startTime >= dayEnd ||
-                !r.roomID.HasValue || r.roomID.Value < 1 || r.roomID.Value > roomColors.Count)
-                continue;
-
-            int anchoredX = (totalWidth / 5) * ((int)r.roomID - 1);
-
-            DateTime displayStart = r.startTime > dayStart
-                ? r.startTime
-                : dayStart;
-
-            DateTime displayEnd = r.endTime < dayEnd
-                ? r.endTime
-                : dayEnd;
-
-            float startHour = (float)(displayStart - dayStart).TotalHours;
-            float duration = (float)(displayEnd - displayStart).TotalHours;
-
-            Transform temp = Instantiate(
-                reservationBarPrefab,
-                reservationBarHolder
-            );
-
-            temp.GetComponent<Image>().color =
-                roomColors[(int)r.roomID - 1];
-
-            RectTransform tempRect =
-                temp.GetComponent<RectTransform>();
-
-            tempRect.anchoredPosition = new Vector2(
-                anchoredX,
-                (-startHour * 100) - 1
-            );
-
-            tempRect.sizeDelta = new Vector2(
-                tempRect.rect.width,
-                (duration * 100) - 2
-            );
-        }
     }
     private static void SetDateValues(DropdownMenu dropdown, DateTime value)
     {
@@ -148,13 +110,23 @@ public class ReservationPopup : MonoBehaviour
 
     public void UpdateTimes()
     {
-        DateTime defaultStart = info.date.Date.AddHours(DateTime.Now.Hour + 1);
-        DateTime defaultEnd = defaultStart.AddHours(1);
+        DateTime defaultStart = slotStart ?? info.date.Date.AddHours(DateTime.Now.Hour + 1);
+        DateTime defaultEnd = slotEnd ?? defaultStart.AddHours(1);
         SetDateValues(startDate, defaultStart);
         SetTimeValues(startTime, defaultStart);
         SetDateValues(endDate, defaultEnd);
         SetTimeValues(endTime, defaultEnd);
         repetition.dropdowns[0].SetDropDownValue("Does not repeat");
+        if (slotRoom.HasValue)
+        {
+            foreach (var button in selector.roomButtons)
+            {
+                var room = button.GetComponent<RoomID>();
+                button.isOn = room != null && (slotRoom.Value == 0 || room.roomID == slotRoom.Value);
+            }
+            slotRoom = null;
+            slotStart = slotEnd = null;
+        }
     }
 
     public void Close()
@@ -179,6 +151,7 @@ public class ReservationPopup : MonoBehaviour
 
     private void FinishClosing()
     {
+        selector.SetExpanded(false);
         if (ErrorPopup.gameObject.activeSelf)
         {
             conflictTransition.ResetHidden();
@@ -186,9 +159,10 @@ public class ReservationPopup : MonoBehaviour
         }
         titleBox.text = string.Empty;
         notesBox.text = string.Empty;
-        foreach (Transform t in reservationBarHolder)
-            Destroy(t.gameObject);
         gameObject.SetActive(false);
+        var schedule = returnSchedule;
+        returnSchedule = null;
+        if (schedule != null) schedule.Resume();
     }
     public void SubmitReservations()
     {
@@ -319,4 +293,7 @@ public class ReservationPopup : MonoBehaviour
         }
     }
 }
+
+
+
 

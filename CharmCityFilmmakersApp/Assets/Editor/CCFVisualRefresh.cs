@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using TMPro;
 using UnityEditor;
@@ -250,8 +250,8 @@ public static class CCFVisualRefresh
             var popup = root.GetComponent<ReservationPopup>();
             if (popup != null)
             {
-                popup.roomColors.Clear();
-                for (int i = 1; i <= 5; i++) popup.roomColors.Add(CcfUiStyle.Room(i));
+        
+        
             }
             var top = Find(root.transform, "TopBar");
             if (top != null) Paint(top.GetComponent<Image>(), CcfUiStyle.Raised);
@@ -292,7 +292,7 @@ public static class CCFVisualRefresh
         }
         if (file == "Login") StyleLogin(root);
         if (file == "LoadingScreen")
-            Label(root.transform, "LoadingCaption", "Loading studio schedule…", 36, CcfUiStyle.Muted, 60, 60, 1500, 80);
+            Label(root.transform, "LoadingCaption", "Loading studio scheduleâ€¦", 36, CcfUiStyle.Muted, 60, 60, 1500, 80);
     }
 
     private static void StyleMonth(Transform page)
@@ -646,3 +646,4 @@ public static class CCFVisualRefresh
             pass.text = "Password";
     }
 }
+

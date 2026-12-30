@@ -29,7 +29,7 @@ public class SafeAreaLayoutTests
     public void PopupFitsAvailableSpaceAndIsCappedOnTablets()
     {
         Assert.That(Invoke<Vector2>("PopupSize", new Vector2(800, 1400)), Is.EqualTo(new Vector2(752, 1352)));
-        Assert.That(Invoke<Vector2>("PopupSize", new Vector2(1800, 2300)), Is.EqualTo(new Vector2(1000, 1800)));
+        Assert.That(Invoke<Vector2>("PopupSize", new Vector2(1800, 2300)), Is.EqualTo(new Vector2(1000, 1370)));
         Assert.That(Invoke<Vector2>("PopupSize", new Vector2(20, 20)), Is.EqualTo(Vector2.zero));
     }
 }

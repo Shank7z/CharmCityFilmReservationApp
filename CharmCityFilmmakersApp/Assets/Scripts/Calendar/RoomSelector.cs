@@ -33,7 +33,12 @@ public class RoomSelector : MonoBehaviour
 
     public void ToggleShowButtons()
     {
-        showingButtons = !showingButtons;
+        SetExpanded(!showingButtons);
+    }
+
+    public void SetExpanded(bool expanded)
+    {
+        showingButtons = expanded;
         roomButtonBucket.alpha = 1;
         roomButtonBucket.interactable = showingButtons;
         roomButtonBucket.blocksRaycasts = showingButtons;

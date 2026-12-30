@@ -87,4 +87,17 @@ public class CalendarManager : MonoBehaviour
         reservationPopup.gameObject.SetActive(true);
         reservationPopup.Setup(da);
     }
+
+    public void ShowDaySchedule(DayArgs day)
+    {
+        DaySchedulePopup.Open(day.date);
+    }
+
+    public void ShowReservationSlot(DayArgs day, int roomId, DateTime start, DateTime end,
+        DaySchedulePopup schedule = null)
+    {
+        reservationPopup.transform.SetAsLastSibling();
+        reservationPopup.gameObject.SetActive(true);
+        reservationPopup.SetupForSlot(day, roomId, start, end, schedule);
+    }
 }

@@ -39,6 +39,7 @@ public class DropdownMenu : MonoBehaviour
     private bool mobilePicker;
     private ReservationPickerKind pickerKind;
     private MobileReservationPicker activePicker;
+    private InlineRepeatDropdown repeatDropdown;
     [SerializeField] private string finalDisplayText;
 
     public int TotalDropdowns => dropdowns.Count;
@@ -85,10 +86,6 @@ public class DropdownMenu : MonoBehaviour
             dropdowns.Add(dropdown);
             dropdown.SetDropDownValue(value);
         }
-        GetComponent<RectTransform>().sizeDelta = dropdownDimensions;
-        var label = displayText.rectTransform;
-        label.anchorMin = Vector2.zero; label.anchorMax = Vector2.one;
-        label.offsetMin = new Vector2(18, 0); label.offsetMax = new Vector2(-48, 0);
         displayText.alignment = TextAlignmentOptions.MidlineLeft;
         MobileReservationPicker.AddChevron((RectTransform)openDropdownButton.transform);
         UpdateText();
@@ -184,6 +181,12 @@ public class DropdownMenu : MonoBehaviour
     {
         if (mobilePicker)
         {
+            if (pickerKind == ReservationPickerKind.Repeat)
+            {
+                if (repeatDropdown == null) repeatDropdown = InlineRepeatDropdown.Open(this);
+                else repeatDropdown.Close();
+                return;
+            }
             if (activePicker == null) activePicker = MobileReservationPicker.Open(this, pickerKind);
             else activePicker.Close();
             return;
@@ -195,6 +198,12 @@ public class DropdownMenu : MonoBehaviour
     private void OnDisable()
     {
         if (activePicker != null) activePicker.Close();
+        if (repeatDropdown != null) repeatDropdown.Close();
+    }
+
+    public void RepeatDropdownClosed(InlineRepeatDropdown dropdown)
+    {
+        if (repeatDropdown == dropdown) repeatDropdown = null;
     }
 
     public void PickerClosed(MobileReservationPicker picker)
